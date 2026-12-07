@@ -1,43 +1,243 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="referrer" content="no-referrer">
-  <title>Owner’s Boardroom Portal | Elevating Business Solutions</title>
-  <link rel="icon" href="/favicon.png" type="image/png">
-  <link rel="stylesheet" href="/style.css">
-  <style>
-    body { background: var(--light); }
-    .portal-shell {
-      display: grid;
-      min-height: 100vh;
-      min-height: 100svh;
-      place-items: center;
-      padding: clamp(20px, 6vw, 72px);
-    }
-    .portal-card {
-      width: min(100%, 680px);
-      padding: clamp(30px, 7vw, 68px);
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-top: 5px solid var(--lime);
-    }
-    .portal-wordmark { color: var(--navy); font-weight: 700; margin-bottom: 30px; }
-    .portal-card h1 { font-size: clamp(2.15rem, 6vw, 4rem); }
-    .portal-help { margin-top: 18px; }
-    .portal-card .button { margin-top: 26px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Owner’s Boardroom | Elevating Business Solutions</title>
+<link rel="icon" href="/favicon.png" type="image/png">
+<script src="https://accounts.google.com/gsi/client" defer></script>
+<style>
+:root{color-scheme:light;--ink:#172a3a;--muted:#536372;--line:#dbe1e5;--accent:#132d42;--paper:#f3f6f7}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:48px 24px}h1,h2,p{margin:0}h1{font:600 clamp(2.35rem,6vw,4.2rem)/1.04 Georgia,serif;letter-spacing:-.04em}h2{font-size:1.15rem}header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:20px}.sub{color:var(--muted);margin-top:10px}nav{display:flex;gap:8px;margin:0 0 20px}button{font:inherit;cursor:pointer;border:1px solid var(--accent);color:var(--accent);background:white;border-radius:7px;padding:8px 13px}button[aria-pressed=true],button[type=submit]{background:var(--accent);color:white}button:disabled{opacity:.55;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #448b71;outline-offset:2px}.tiles,.forms{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:19px}.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:16px 0}.metric{background:var(--paper);border-radius:8px;padding:9px}.metric strong{display:block;font-size:1.35rem}.attention{color:#913900}.detail{margin-top:9px;color:var(--muted)}.action{margin-top:8px;font-weight:650}.status{min-height:24px;margin-bottom:12px}.error{color:#9c2719}label{display:grid;gap:4px;margin:10px 0}input,select{width:100%;font:inherit;border:1px solid #a9b8ad;padding:8px;border-radius:6px;background:white;color:var(--ink)}form button{margin-top:5px}.rules{margin-top:22px}.rules p{margin-top:8px}details{margin-top:12px}summary{cursor:pointer}.history{padding-left:20px}.history li{margin:6px 0}.history button{margin-left:6px;padding:2px 8px}[hidden]{display:none!important}@media(max-width:500px){main{padding:25px 15px}}
+#sign-in { width: min(100%, 540px); margin-top: 28px; padding: 26px; border-top: 4px solid #dbe985; }
+#google-button { margin-top: 16px; min-height: 44px; }
+#account-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; color: var(--muted); }
+</style>
 </head>
 <body>
-  <main class="portal-shell">
-    <section class="portal-card" aria-labelledby="page-title">
-      <p class="portal-wordmark">Elevating Business Solutions</p>
-      <h1 id="page-title">Owner’s Boardroom</h1>
-      <p class="portal-help">Sign in with your authorized work Google account to open the tracker.</p>
-      <a class="button" href="https://script.google.com/macros/s/AKfycbwlg1V0XZ2AMQL_kd2gSfn4dMNbfPkbQ3SozEBx42ABSQ6fGHpg_36is_qzZwswlh9Fnw/exec" target="_blank" rel="noopener noreferrer">Open the Boardroom portal</a>
-    </section>
-  </main>
+<main>
+<header><h1>Owner’s Boardroom</h1><p class="sub">Elevating Business Solutions</p></header>
+<section id="sign-in" class="card" aria-labelledby="sign-in-heading">
+<h2 id="sign-in-heading">Sign in to the Boardroom</h2>
+<p class="detail">Use your authorized work Google account.</p>
+<div id="google-button"></div>
+</section>
+<p id="status" class="status" role="status"></p>
+<div id="workspace" hidden>
+<div id="account-bar"><span id="account"></span><button type="button" id="sign-out">Sign out</button></div>
+<nav aria-label="Tracker views"><button type="button" id="show-dashboard" aria-pressed="true">Dashboard</button><button type="button" id="show-log" aria-pressed="false">Update records</button></nav>
+<section id="dashboard" aria-label="Business dashboard">
+<div id="business-cards" class="tiles"></div>
+<details class="card rules"><summary>Attendance and commitment rules</summary>
+<p>Businesses are expected to attend 10 of every 12 meetings held. For counted absences, record the first, issue a written warning on the second, and review on the third. Planned absences require 24 hours’ notice. EBS decides whether to excuse an absence.</p>
+<p>EBS may excuse up to two arrivals of 10 minutes or less in any rolling 12 meetings. EBS may count an arrival more than 10 minutes late or a significant early departure as an absence after reviewing the circumstances.</p>
+<p>Record the first unexcused commitment miss, issue a written warning on the second, and review on the third. Members must ask for an extension before the due date.</p>
+</details>
+</section>
+<section id="log" hidden aria-label="Update records">
+<div class="forms">
+<form class="card" data-section="business"><h2>Add a business</h2><label>Business name<input name="name" maxlength="140" required></label><label>First eligible meeting date<input type="date" name="start" required></label><button type="submit">Add business</button></form>
+<form class="card" data-section="meeting"><h2>Log a meeting held</h2><label>Meeting date<input type="date" name="date" required></label><button type="submit">Add meeting</button></form>
+<form class="card" data-section="attendance"><h2>Record attendance</h2><label>Business<select name="business" required></select></label><label>Meeting held<select name="date" required></select></label><label>Outcome<select name="status" required></select></label><label>Minutes late<input type="number" name="minutes" min="0" max="1440"></label><label>Notes or EBS decision<input name="notes" maxlength="500"></label><button type="submit">Save attendance</button></form>
+<form class="card" data-section="commitment" id="commitment-form"><h2>Record a commitment</h2><input type="hidden" name="id"><label>Business<select name="business" required></select></label><label>Commitment<input name="title" maxlength="240" required></label><label>Original due meeting date<input type="date" name="due" required></label><label>Outcome<select name="status" required></select></label><label>Approved new due meeting date<input type="date" name="extension"></label><label>Notes or approval details<input name="notes" maxlength="500"></label><button type="submit">Save commitment</button> <button type="button" id="clear-commitment">Clear</button></form>
+</div>
+</section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const forms = Array.from(document.querySelectorAll('form'));
+let data;
+const CLIENT_ID = '805117417587-79l143lau86drbd1aj905s0s805hsmh2.apps.googleusercontent.com';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxhLzyJcODo8j5Ahx8fqr8V6Ra84LjRsNdIJHR3NaP9vAMJdedMU4Mmk2hlCqEGY2ZP/exec';
+const SESSION_KEY = 'ebs-boardroom-google-session';
+let credential = '';
+let signInAttempt = 0;
+function element(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
+function message(text,error){$('status').textContent=text;$('status').classList.toggle('error',Boolean(error));}
+function show(view){for(const name of ['dashboard','log']){$(name).hidden=name!==view;$('show-'+name).setAttribute('aria-pressed',String(name===view));}}
+$('show-dashboard').onclick=()=>show('dashboard');
+$('show-log').onclick=()=>show('log');
+$('clear-commitment').onclick=()=>{const form=$('commitment-form');form.reset();form.elements.namedItem('id').value='';};
+function options(select,entries,placeholder){const value=select.value;select.replaceChildren();if(placeholder)select.add(new Option(placeholder,''));entries.forEach(entry=>select.add(new Option(entry[1],entry[0])));if(entries.some(entry=>entry[0]===value))select.value=value;}
+function updateAttendanceFields(){
+  const form=document.querySelector('[data-section=attendance]');
+  const existing=data.rows.Attendance.find(row=>row[1]===form.elements.business.value&&row[0]===form.elements.date.value);
+  form.elements.status.value=existing?existing[2]:'';
+  form.elements.minutes.value=existing?existing[3]:'';
+  form.elements.notes.value=existing?existing[4]:'';
+}
+const attendanceForm=document.querySelector('[data-section=attendance]');
+attendanceForm.elements.business.onchange=updateAttendanceFields;
+attendanceForm.elements.date.onchange=updateAttendanceFields;
+function render(payload){
+  data=payload;
+  const businesses=data.rows.Businesses.map(row=>[row[0],row[1]]).sort((a,b)=>a[1].localeCompare(b[1]));
+  document.querySelectorAll('select[name=business]').forEach(select=>options(select,businesses,'Select a business'));
+  document.querySelectorAll('select[name=date]').forEach(select=>options(select,data.rows.Meetings.map(row=>row[0]).sort().reverse().map(date=>[date,date]),'Select a meeting'));
+  for(const section of ['attendance','commitment']){
+    const select=document.querySelector('[data-section='+section+'] select[name=status]');
+    options(select,data.choices[section].map(value=>[value,value]),section==='attendance'?'Select an outcome':'');
+  }
+  updateAttendanceFields();
+  const cards=$('business-cards');
+  cards.replaceChildren();
+  if(!data.summary.length){cards.append(element('p','Add your first business in Update records.'));return;}
+  const rank=item=>Math.max(item.absences,item.misses);
+  data.summary.slice().sort((a,b)=>rank(b)-rank(a)||a.name.localeCompare(b.name)).forEach(item=>{
+    const card=element('article',undefined,'card');
+    card.append(element('h2',item.name));
+    const window=item.dates;
+    card.append(element('p',window.length?window[0]+' to '+window[window.length-1]+' · '+window.length+' of 12 meetings':'No eligible meetings yet','detail'));
+    const metrics=element('div',undefined,'metrics');
+    [[item.attended+' / '+window.length,'Attended'],[item.absences,'Counted absences'],[item.lates+item.excusedLates,'Late arrivals'],[item.misses,'Missed commitments']].forEach(([value,label])=>{
+      const metric=element('div',undefined,'metric');metric.append(element('strong',value),element('span',label));metrics.append(metric);
+    });
+    card.append(metrics,element('p',item.excusedLates+' of 2 late exceptions used · '+item.excusedAbsences+' excused absences','detail'),element('p',item.open+' open commitments','detail'));
+    if(item.absenceAction)card.append(element('p','Attendance · '+item.absenceAction,'action attention'));
+    if(item.commitmentAction)card.append(element('p','Commitments · '+item.commitmentAction,'action attention'));
+    if(window.length===12&&item.attended+item.missing+item.pending<10)card.append(element('p','Below the 10-of-12 attendance target','action attention'));
+    if(item.pending||item.missing)card.append(element('p',item.pending+' awaiting EBS decision · '+item.missing+' unlogged attendance records','detail'));
+    const attendance=element('details');attendance.append(element('summary','Attendance history'));
+    const log=element('ul',undefined,'history');
+    window.slice().reverse().forEach(date=>{
+      const row=data.rows.Attendance.find(record=>record[0]===date&&record[1]===item.id);
+      log.append(element('li',date+' · '+(row?row[2]+(row[3]?' ('+row[3]+' min)':'')+(row[4]?' · '+row[4]:''):'Unlogged')));
+    });
+    if(!window.length)log.append(element('li','No meetings logged.'));
+    attendance.append(log);card.append(attendance);
+    const details=element('details');details.append(element('summary','Commitment history'));
+    const history=element('ul',undefined,'history');
+    const commitments=data.rows.Commitments.filter(row=>row[1]===item.id).sort((a,b)=>(b[5]||b[3]).localeCompare(a[5]||a[3]));
+    commitments.forEach(row=>{
+      const entry=element('li',row[2]+' · '+row[4]+' · due '+(row[5]||row[3])+(row[6]?' · '+row[6]:''));
+      const edit=element('button','Edit');edit.type='button';
+      edit.onclick=()=>{
+        const form=$('commitment-form');['id','business','title','due','status','extension','notes'].forEach((name,index)=>{form.elements.namedItem(name).value=row[index];});
+        show('log');form.elements.namedItem('title').focus();
+      };
+      entry.append(edit);history.append(entry);
+    });
+    if(!commitments.length)history.append(element('li','No commitments logged.'));
+    details.append(history);card.append(details);cards.append(card);
+  });
+}
+async function requestBoardroom(action, proof, changes = {}) {
+  let result;
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      credentials: 'omit',
+      body: JSON.stringify({ action, credential: proof, ...changes })
+    });
+    if (!response.ok) throw new Error('Request failed.');
+    result = await response.json();
+  } catch {
+    throw new Error('The Boardroom connection is unavailable. Try again in a moment.');
+  }
+  if (!result.ok) {
+    const error = new Error(result.message || 'Could not update the tracker.');
+    error.signIn = result.code === 'sign_in';
+    throw error;
+  }
+  return result.data;
+}
+
+function showSignedOut() {
+  signInAttempt += 1;
+  credential = '';
+  sessionStorage.removeItem(SESSION_KEY);
+  $('workspace').hidden = true;
+  $('business-cards').replaceChildren();
+  $('account').textContent = '';
+  forms.forEach(form => form.reset());
+  data = undefined;
+  $('sign-in').hidden = false;
+  show('dashboard');
+}
+
+function tokenEmail(proof) {
+  try {
+    const payload = proof.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(payload)).email || '';
+  } catch {
+    return '';
+  }
+}
+
+async function finishSignIn(proof) {
+  const attempt = ++signInAttempt;
+  message('Opening the Boardroom…');
+  try {
+    const payload = await requestBoardroom('load', proof);
+    if (attempt !== signInAttempt) return;
+    credential = proof;
+    sessionStorage.setItem(SESSION_KEY, credential);
+    $('account').textContent = tokenEmail(proof);
+    render(payload);
+    $('sign-in').hidden = true;
+    $('workspace').hidden = false;
+    message('');
+  } catch (error) {
+    if (attempt !== signInAttempt) return;
+    showSignedOut();
+    message(error.message, true);
+  }
+}
+
+$('sign-out').addEventListener('click', () => {
+  showSignedOut();
+  window.google?.accounts.id.disableAutoSelect();
+  message('');
+});
+
+forms.forEach(form => {
+  const submit = form.querySelector('button[type=submit]');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const proof = credential;
+    if (!proof || submit.disabled) return;
+    submit.disabled = true;
+    message('Saving…');
+    try {
+      const payload = await requestBoardroom('save', proof, {
+        section: form.dataset.section,
+        form: Object.fromEntries(new FormData(form))
+      });
+      if (credential !== proof) return;
+      form.reset();
+      if (form.dataset.section === 'commitment') form.elements.namedItem('id').value = '';
+      render(payload);
+      message('Saved.');
+    } catch (error) {
+      if (credential !== proof) return;
+      if (error.signIn) showSignedOut();
+      message(error.message, true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+});
+
+window.addEventListener('load', () => {
+  if (!window.google?.accounts?.id) {
+    message('Google sign-in could not load. Refresh the page to try again.', true);
+    return;
+  }
+  google.accounts.id.initialize({
+    client_id: CLIENT_ID,
+    callback: response => finishSignIn(response.credential)
+  });
+  google.accounts.id.renderButton($('google-button'), {
+    type: 'standard',
+    size: 'large',
+    text: 'signin_with'
+  });
+  const existing = sessionStorage.getItem(SESSION_KEY);
+  if (existing) finishSignIn(existing);
+});
+</script>
 </body>
 </html>
