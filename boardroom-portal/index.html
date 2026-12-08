@@ -16,8 +16,8 @@
 #account-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; color: var(--muted); }
 .card-title { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
 .member-status { flex-shrink:0; font-size:.78rem; font-weight:700; border:1px solid transparent; border-radius:999px; padding:4px 9px; white-space:nowrap; }
-.member-status::after { content:""; display:inline-block; width:.35em; height:.35em; margin:0 1px .15em .5em; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); }
-.member-status:hover { border-color:currentColor; }
+button.member-status::after { content:""; display:inline-block; width:.35em; height:.35em; margin:0 1px .15em .5em; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); }
+button.member-status:hover { border-color:currentColor; }
 .member-status[aria-expanded=true]::after { transform:rotate(225deg); margin-bottom:0; }
 .status-editor { margin:10px 0; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
 .status-editor p { margin-bottom:4px; }
@@ -51,9 +51,9 @@
 <p id="status" class="status" role="status"></p>
 <div id="workspace" hidden>
 <div id="account-bar"><span id="account"></span><button type="button" id="sign-out">Sign out</button></div>
-<nav aria-label="Tracker views"><button type="button" id="show-dashboard" aria-pressed="true">Dashboard</button><button type="button" id="show-log" aria-pressed="false">Update records</button></nav>
+<nav id="tracker-views" aria-label="Tracker views" hidden><button type="button" id="show-dashboard" aria-pressed="true">Dashboard</button><button type="button" id="show-log" aria-pressed="false">Update records</button></nav>
 <section id="dashboard" aria-label="Business dashboard">
-<div class="dashboard-actions">
+<div id="dashboard-actions" class="dashboard-actions" hidden>
 <details id="add-business">
 <summary>Add business</summary>
 <form class="card" data-section="business"><label>Business name<input name="name" maxlength="140" required></label><label>First eligible meeting date<input type="date" name="start" required></label><button type="submit">Add business</button></form>
@@ -111,6 +111,7 @@ const CLIENT_ID = '805117417587-79l143lau86drbd1aj905s0s805hsmh2.apps.googleuser
 const API_URL = 'https://script.google.com/macros/s/AKfycbxhLzyJcODo8j5Ahx8fqr8V6Ra84LjRsNdIJHR3NaP9vAMJdedMU4Mmk2hlCqEGY2ZP/exec';
 const SESSION_KEY = 'ebs-boardroom-google-session';
 let credential = '';
+let canEdit = false;
 let signInAttempt = 0;
 function element(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
 function message(text,error){$('status').textContent=text;$('status').classList.toggle('error',Boolean(error));}
@@ -228,6 +229,10 @@ function commitmentEntry(row) {
   });
   timeline.append(events);
   if(row[6])timeline.append(element('p',row[6],'detail'));
+  if(!canEdit){
+    entry.append(timeline);
+    return entry;
+  }
   const edit=element('button','Edit commitment');
   edit.type='button';
   edit.onclick=()=>{
@@ -348,7 +353,10 @@ function renderCards(){
   if(!data)return;
   const cards=$('business-cards');
   cards.replaceChildren();
-  if(!data.summary.length){cards.append(element('p','Use Add business to add your first business.'));return;}
+  if(!data.summary.length){
+    cards.append(element('p',canEdit?'Use Add business to add your first business.':'No businesses have been added.'));
+    return;
+  }
   const filter=$('business-filter').value;
   const infractions=$('infraction-filter').value;
   const types=infractionGroups[infractions]||[infractions];
@@ -369,9 +377,16 @@ function renderCards(){
   matches.sort((a,b)=>rank(b)-rank(a)||a.item.name.localeCompare(b.item.name)).forEach(({item,events})=>{
     const card=element('article',undefined,'card');
     const heading=element('div',undefined,'card-title');
-    const {badge,editor}=businessStatusEditor(item);
-    heading.append(element('h2',item.name),badge);
-    card.append(heading,editor);
+    heading.append(element('h2',item.name));
+    card.append(heading);
+    if(canEdit){
+      const {badge,editor}=businessStatusEditor(item);
+      heading.append(badge);
+      card.append(editor);
+    }else{
+      const status=item.status||'Active';
+      heading.append(element('span',status,'member-status member-'+status.toLowerCase()));
+    }
     if(infractions){
       const breakdown=types.map(type=>{
         const count=events.filter(event=>event.includes(type)).length;
@@ -418,6 +433,7 @@ async function requestBoardroom(action, proof, changes = {}) {
 function showSignedOut() {
   signInAttempt += 1;
   credential = '';
+  setEditAccess(false);
   sessionStorage.removeItem(SESSION_KEY);
   $('workspace').hidden = true;
   $('business-cards').replaceChildren();
@@ -439,6 +455,13 @@ function tokenEmail(proof) {
   }
 }
 
+function setEditAccess(allowed) {
+  canEdit = allowed;
+  $('tracker-views').hidden = !canEdit;
+  $('dashboard-actions').hidden = !canEdit;
+  if(!canEdit)show('dashboard');
+}
+
 async function finishSignIn(proof) {
   const attempt = ++signInAttempt;
   message('Opening the Boardroom…');
@@ -447,7 +470,8 @@ async function finishSignIn(proof) {
     if (attempt !== signInAttempt) return;
     credential = proof;
     sessionStorage.setItem(SESSION_KEY, credential);
-    $('account').textContent = tokenEmail(proof);
+    setEditAccess(payload.role === 'editor');
+    $('account').textContent = tokenEmail(proof) + (canEdit ? '' : ' · View only');
     render(payload);
     $('sign-in').hidden = true;
     $('workspace').hidden = false;
@@ -470,7 +494,7 @@ function bindSaveForm(form, successMessage) {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const proof = credential;
-    if (!proof || submit.disabled) return;
+    if (!canEdit || !proof || submit.disabled) return;
     submit.disabled = true;
     message('Saving…');
     try {
