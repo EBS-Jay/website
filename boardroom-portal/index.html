@@ -9,38 +9,131 @@
 <link rel="icon" href="/favicon.png" type="image/png">
 <script src="https://accounts.google.com/gsi/client" defer></script>
 <style>
-:root{color-scheme:light;--ink:#172a3a;--muted:#536372;--line:#dbe1e5;--accent:#132d42;--paper:#f3f6f7}
-*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:48px 24px}h1,h2,p{margin:0}h1{font:600 clamp(2.35rem,6vw,4.2rem)/1.04 Georgia,serif;letter-spacing:-.04em}h2{font-size:1.15rem}header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:20px}.portal-logo{display:block;width:min(180px,100%);height:72px;object-fit:cover;object-position:center;margin:0 0 14px;mix-blend-mode:multiply}nav{display:flex;gap:8px;margin:0 0 20px}button{font:inherit;cursor:pointer;border:1px solid var(--accent);color:var(--accent);background:white;border-radius:7px;padding:8px 13px}button[aria-pressed=true],button[type=submit]{background:var(--accent);color:white}button:disabled{opacity:.55;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #448b71;outline-offset:2px}.tiles,.forms{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:19px}.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:16px 0}.metric{background:var(--paper);border-radius:8px;padding:9px}.metric strong{display:block;font-size:1.35rem}.attention{color:#913900}.detail{margin-top:9px;color:var(--muted)}.action{margin-top:8px;font-weight:650}.status{min-height:24px;margin-bottom:12px}.error{color:#9c2719}label{display:grid;gap:4px;margin:10px 0}input,select{width:100%;font:inherit;border:1px solid #a9b8ad;padding:8px;border-radius:6px;background:white;color:var(--ink)}form button{margin-top:5px}.rules{margin-top:22px}.rules p{margin-top:8px}details{margin-top:12px}summary{cursor:pointer}.history{padding-left:20px}.history li{margin:6px 0}.history button{margin-left:6px;padding:2px 8px}[hidden]{display:none!important}@media(max-width:500px){main{padding:25px 15px}}
-#sign-in { width: min(100%, 540px); margin-top: 28px; padding: 26px; border-top: 4px solid #dbe985; }
-#google-button { margin-top: 16px; min-height: 44px; }
-#account-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; color: var(--muted); }
-.card-title { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
-.member-status { flex-shrink:0; font-size:.78rem; font-weight:700; border:1px solid transparent; border-radius:999px; padding:4px 9px; white-space:nowrap; }
-button.member-status::after { content:""; display:inline-block; width:.35em; height:.35em; margin:0 1px .15em .5em; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); }
-button.member-status:hover { border-color:currentColor; }
-.member-status[aria-expanded=true]::after { transform:rotate(225deg); margin-bottom:0; }
-.status-editor { margin:10px 0; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }
-.status-editor p { margin-bottom:4px; }
-.status-editor button { margin:5px 6px 0 0; padding:4px 9px; }
-.member-active { background:#dff3e5; color:#174b2a; }
-.member-inactive { background:#fde7e7; color:#8b2525; }
+:root {
+  color-scheme: light;
+  --ink:#142339; --muted:#516178; --accent:#203c56;
+  --line:#dbe4ee; --paper:#f2f6fb; --gold:#efc777;
+  --radius:18px; --shadow:0 8px 24px #13263b0d;
+}
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.5 system-ui,sans-serif; }
+main { width:min(100%,1296px); margin:auto; padding:36px 32px 48px; }
+h1,h2,p { margin:0; }
+h2 { font-size:1.14rem; line-height:1.3; letter-spacing:-.025em; }
+.masthead {
+  position:relative; isolation:isolate; overflow:hidden; min-height:164px;
+  display:flex; align-items:center; flex-wrap:wrap; gap:24px;
+  margin-bottom:16px; padding:32px 38px; border-radius:24px;
+  background:linear-gradient(115deg,#0e1c30 15%,#173247 72%,#244b5e 115%);
+  color:#fff; box-shadow:0 15px 35px #15304726;
+}
+.masthead::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background-image:linear-gradient(#cfe3ff13 1px,transparent 1px),linear-gradient(90deg,#cfe3ff13 1px,transparent 1px);
+  background-size:28px 28px; mask-image:linear-gradient(90deg,transparent 28%,black);
+}
+.masthead::after { content:""; position:absolute; left:38px; bottom:0; width:64px; height:3px; background:var(--gold); }
+.masthead h1 { font-size:clamp(2.15rem,5vw,4.3rem); font-weight:710; line-height:1.03; letter-spacing:-.062em; }
+.logo-panel {
+  display:grid; place-items:center; width:150px; height:70px; flex:none;
+  padding:8px 10px; background:#f8f6ee; border:1px solid #ffffff80; border-radius:13px;
+}
+.portal-logo { display:block; width:100%; height:100%; object-fit:cover; mix-blend-mode:multiply; }
+#sign-in { width:min(100%,490px); margin:32px auto; padding:26px; }
+#google-button { margin-top:16px; min-height:44px; }
+#account-bar {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  margin:0 0 15px; color:var(--muted); font-size:.86rem; overflow-wrap:anywhere;
+}
+nav { display:flex; flex-wrap:wrap; gap:5px; width:fit-content; padding:4px; margin:0 0 18px; background:#e5edf6; border-radius:12px; }
+button { font:inherit; font-weight:630; cursor:pointer; border:1px solid var(--line); color:var(--accent); background:#fff; border-radius:8px; padding:8px 13px; }
+button:not(:disabled):hover { border-color:#7f97af; background:#f2f7fc; }
+nav button { border-color:transparent; background:transparent; }
+button[aria-pressed=true],button[type=submit] { border-color:var(--accent); background:var(--accent); color:white; }
+button[aria-pressed=true]:hover,button[type=submit]:not(:disabled):hover { border-color:#305670; background:#305670; }
+button:disabled { opacity:.6; cursor:wait; }
+:is(button,input,select,summary):focus-visible { outline:3px solid #176b8a; outline-offset:3px; }
+#sign-out { padding:5px 11px; }
+.status { margin:0 0 12px; color:#27664b; font-weight:620; }
+.status:empty { margin:0; }
+.error { color:#972e22; }
+
+.dashboard-tools,.card { background:#fff; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+.dashboard-tools { margin-bottom:20px; padding:18px 21px 15px; }
 .dashboard-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px; margin:0 0 14px; }
 .dashboard-actions details { margin:0; max-width:100%; }
-.dashboard-actions summary { width:fit-content; background:var(--accent); color:white; padding:8px 13px; border-radius:7px; }
-.dashboard-actions summary:focus-visible { outline:3px solid #448b71; outline-offset:2px; }
+.dashboard-actions summary { width:fit-content; background:#eaf1f8; color:var(--accent); font-weight:660; padding:8px 13px; border-radius:8px; }
+.dashboard-actions summary:hover { background:#dbe8f4; }
 .dashboard-actions form { max-width:440px; margin-top:10px; }
-.dashboard-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:8px; }
-.dashboard-filters label { flex:0 1 255px; margin:0; }
-.filter-period { margin:0 0 14px; }
+.dashboard-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; }
+.dashboard-filters label { flex:0 1 252px; margin:0; }
+.filter-period { font-size:.83rem; }
+.roster-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:5px 16px; margin:0 0 11px; }
+.roster-heading h2 { font-size:1.36rem; }
+.roster-heading p { font-size:.86rem; color:var(--muted); }
+
+.tiles,.forms { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr)); align-items:start; }
+.card { min-width:0; padding:20px; }
+.tiles > .card { border-top:3px solid #9dafc1; }
+.card-title { display:flex; align-items:flex-start; justify-content:space-between; gap:9px; }
+.card-title h3 { margin:2px 0 0; font-size:1.16rem; line-height:1.25; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.member-status {
+  display:inline-flex; align-items:center; gap:5px; flex-shrink:0; white-space:nowrap;
+  font-size:.75rem; font-weight:720; border:1px solid transparent; border-radius:99px; padding:4px 9px;
+}
+.member-status.member-active,button.member-active:not(:disabled):hover { background:#e3f4eb; color:#17583a; }
+.member-status.member-inactive,button.member-inactive:not(:disabled):hover { background:#fae8e7; color:#8a2e36; }
+.member-status::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+button.member-status::after {
+  content:""; width:.35em; height:.35em; margin:0 1px .15em 2px;
+  border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg);
+}
+button.member-status:hover { border-color:currentColor; }
+.member-status[aria-expanded=true]::after { transform:rotate(225deg); margin-bottom:0; }
+.status-editor { margin:10px 0; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
+.status-editor button { margin:6px 7px 0 0; padding:4px 9px; }
+
+.metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:16px 0 12px; }
+.metric { display:grid; gap:3px; background:#eef4fa; border:1px solid #e7eef6; border-radius:11px; padding:10px 11px; }
+.metric strong { font-size:1.65rem; line-height:1; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+.metric span { font-size:.8rem; line-height:1.3; color:var(--muted); }
+.metric-attention { background:#fff3df; border-color:#fae3ba; }
+.metric-attention strong { color:#8a460c; }
+.attention { color:#863e11; }
+.detail { margin-top:7px; color:var(--muted); }
+.action { margin-top:8px; font-weight:650; }
+label { display:grid; gap:5px; margin:10px 0; font-size:.87rem; font-weight:630; }
+input,select { width:100%; font:inherit; font-weight:500; border:1px solid #b6c6d8; padding:8px 10px; border-radius:8px; background:#fff; color:var(--ink); }
+form button { margin-top:5px; }
+
+details { margin-top:12px; }
+summary { cursor:pointer; }
+.tiles > .card > details { border-top:1px solid var(--line); padding-top:9px; margin-top:9px; }
+.tiles > .card > details > summary,.rules > summary { font-size:.88rem; font-weight:650; color:var(--accent); }
+summary:hover { color:#126784; }
+.history { padding-left:21px; }
+.history li { margin:6px 0; }
 .history details { margin-top:7px; }
 .commitment-line { margin:10px 0; }
 .commitment-line button { margin:5px 0 0; padding:3px 8px; }
+.rules { margin-top:20px; }
+.rules p { margin-top:8px; }
+[hidden] { display:none!important; }
+@media (max-width:600px) {
+  main { padding:16px 14px 32px; }
+  .masthead { gap:13px; min-height:0; padding:22px; border-radius:17px; }
+  .masthead::after { left:22px; }
+  .logo-panel { width:121px; height:55px; }
+  .masthead h1 { width:100%; }
+  .card,.dashboard-tools { padding:15px; }
+  .dashboard-filters label { flex:1 1 100%; }
+}
 </style>
 </head>
 <body>
 <main>
-<header>
-<img class="portal-logo" src="/logo.webp" alt="Elevating Business Solutions" width="180" height="72">
+<header class="masthead">
+<div class="logo-panel"><img class="portal-logo" src="/logo.webp" alt="Elevating Business Solutions" width="180" height="72"></div>
 <h1>Owner’s Boardroom</h1>
 </header>
 <section id="sign-in" class="card" aria-labelledby="sign-in-heading">
@@ -53,6 +146,7 @@ button.member-status:hover { border-color:currentColor; }
 <div id="account-bar"><span id="account"></span><button type="button" id="sign-out">Sign out</button></div>
 <nav id="tracker-views" aria-label="Tracker views" hidden><button type="button" id="show-dashboard" aria-pressed="true">Dashboard</button><button type="button" id="show-log" aria-pressed="false">Update records</button></nav>
 <section id="dashboard" aria-label="Business dashboard">
+<div class="dashboard-tools">
 <div id="dashboard-actions" class="dashboard-actions" hidden>
 <details id="add-business">
 <summary>Add business</summary>
@@ -82,6 +176,8 @@ button.member-status:hover { border-color:currentColor; }
 <button type="button" id="clear-filters">Clear filters</button>
 </div>
 <p id="filter-period" class="detail filter-period">Infraction filters cover the last 12 months.</p>
+</div>
+<div class="roster-heading"><h2>Businesses</h2><p id="business-count" aria-live="polite"></p></div>
 <div id="business-cards" class="tiles"></div>
 <details class="card rules"><summary>Attendance and commitment rules</summary>
 <p>Businesses are expected to attend 10 of every 12 meetings held. For counted absences, record the first, issue a written warning on the second, and review on the third. Planned absences require 24 hours’ notice. EBS decides whether to excuse an absence.</p>
@@ -354,6 +450,7 @@ function renderCards(){
   const cards=$('business-cards');
   cards.replaceChildren();
   if(!data.summary.length){
+    $('business-count').textContent='0 shown';
     cards.append(element('p',canEdit?'Use Add business to add your first business.':'No businesses have been added.'));
     return;
   }
@@ -368,6 +465,7 @@ function renderCards(){
       events:(log.get(item.id)||[]).filter(event=>types.some(type=>event.includes(type)))
     }))
     .filter(({events})=>!infractions||events.length);
+  $('business-count').textContent=matches.length+' of '+data.summary.length+' shown';
   if(!matches.length){
     const businesses=filter==='All'?'businesses':filter.toLowerCase()+' businesses';
     cards.append(element('p','No '+businesses+(infractions?' match this infraction filter.':'.')));
@@ -377,7 +475,7 @@ function renderCards(){
   matches.sort((a,b)=>rank(b)-rank(a)||a.item.name.localeCompare(b.item.name)).forEach(({item,events})=>{
     const card=element('article',undefined,'card');
     const heading=element('div',undefined,'card-title');
-    heading.append(element('h2',item.name));
+    heading.append(element('h3',item.name));
     card.append(heading);
     if(canEdit){
       const {badge,editor}=businessStatusEditor(item);
@@ -397,8 +495,15 @@ function renderCards(){
     const window=item.dates;
     card.append(element('p',window.length?window[0]+' to '+window[window.length-1]+' · '+window.length+' of 12 meetings':'No eligible meetings yet','detail'));
     const metrics=element('div',undefined,'metrics');
-    [[item.attended+' / '+window.length,'Attended'],[item.absences,'Counted absences'],[item.lates+item.excusedLates,'Late arrivals'],[item.misses,'Missed commitments']].forEach(([value,label])=>{
-      const metric=element('div',undefined,'metric');metric.append(element('strong',value),element('span',label));metrics.append(metric);
+    [
+      [item.attended+' / '+window.length,'Attended'],
+      [item.absences,'Counted absences',item.absences>0],
+      [item.lates+item.excusedLates,'Late arrivals'],
+      [item.misses,'Missed commitments',item.misses>0]
+    ].forEach(([value,label,attention])=>{
+      const metric=element('div',undefined,attention?'metric metric-attention':'metric');
+      metric.append(element('strong',value),element('span',label));
+      metrics.append(metric);
     });
     card.append(metrics,element('p',item.excusedLates+' of 2 late exceptions used · '+item.excusedAbsences+' excused absences','detail'),element('p',item.open+' open commitments','detail'));
     if(item.absenceAction)card.append(element('p','Attendance · '+item.absenceAction,'action attention'));
