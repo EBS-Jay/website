@@ -192,7 +192,7 @@ summary:hover { color:#126784; }
 </section>
 <section id="log" hidden aria-label="Update records">
 <div class="forms">
-<form class="card" data-section="attendance"><h2>Record attendance</h2><label>Business<select name="business" required></select></label><label>Meeting held<select name="date" required></select></label><label>Outcome<select name="status" required></select></label><label>Minutes late<input type="number" name="minutes" min="0" max="1440"></label><label>Notes or EBS decision<input name="notes" maxlength="500"></label><button type="submit">Save attendance</button></form>
+<form class="card" data-section="attendance"><h2>Record attendance</h2><label>Business<select name="business" required></select></label><label>Meeting held<select name="date" aria-describedby="attendance-eligibility" required disabled></select></label><p class="detail" id="attendance-eligibility" aria-live="polite"></p><button type="button" id="open-log-meeting" hidden>Log a meeting</button><label>Outcome<select name="status" required></select></label><label>Minutes late<input type="number" name="minutes" min="0" max="1440"></label><label>Notes or EBS decision<input name="notes" maxlength="500"></label><button type="submit">Save attendance</button></form>
 <form class="card" data-section="commitment" id="commitment-form"><h2>Record a commitment</h2><input type="hidden" name="id"><label>Business<select name="business" required></select></label><label>Commitment<input name="title" maxlength="240" required></label><label>Date commitment was made<input type="date" name="made"></label>
 <label>Original deadline<input type="date" name="due" required></label><label>Outcome<select name="status" required></select></label><label id="outcome-date-field" hidden>Date missed or completed<input type="date" name="outcomeDate"></label>
 <label id="missed-date-field" hidden>Deadline missed (optional)<input type="date" name="missedDue" aria-describedby="missed-date-help"></label>
@@ -261,19 +261,60 @@ function updateAttendanceFields(){
   form.elements.notes.value=existing?existing[4]:'';
 }
 const attendanceForm=document.querySelector('[data-section=attendance]');
-attendanceForm.elements.business.onchange=updateAttendanceFields;
+
+function eligibleAttendanceDates(business, meetings) {
+  const history=business[4] ? JSON.parse(business[4]) : [];
+  return meetings.map(([date])=>date).filter(date=>{
+    let status='Active';
+    for(const event of history){
+      if(event.date<=date)status=event.status;
+    }
+    return date>=business[2] && status==='Active';
+  }).sort().reverse();
+}
+
+function updateAttendanceMeetings() {
+  const select=attendanceForm.elements.date;
+  const business=data.rows.Businesses.find(([id])=>id===attendanceForm.elements.business.value);
+  const meetings=data.rows.Meetings;
+  const dates=business ? eligibleAttendanceDates(business,meetings) : [];
+  options(select,dates.map(date=>[date,date]),dates.length?'Select a meeting':'No eligible meetings');
+  select.disabled=!dates.length;
+  attendanceForm.querySelector('button[type=submit]').disabled=select.disabled;
+
+  let explanation='';
+  if(!business)explanation='Choose a business to see its eligible meetings.';
+  else if(!meetings.length)explanation='Log a meeting before recording attendance.';
+  else if(!dates.length){
+    if(meetings.every(([date])=>date<business[2])){
+      explanation='The logged meetings are earlier than this business’s Boardroom start date ('+business[2]+').';
+    }else{
+      explanation='This business was inactive on the logged meeting dates on or after its Boardroom start.';
+    }
+  }
+  $('attendance-eligibility').textContent=explanation;
+  $('open-log-meeting').hidden=!(business && !dates.length);
+  updateAttendanceFields();
+}
+
+attendanceForm.elements.business.onchange=updateAttendanceMeetings;
 attendanceForm.elements.date.onchange=updateAttendanceFields;
+$('open-log-meeting').onclick=()=>{
+  show('dashboard');
+  const meeting=$('log-meeting');
+  meeting.open=true;
+  meeting.querySelector('input[name=date]').focus();
+};
 function render(payload){
   data=payload;
   if(!data.historyCutoff)data.historyCutoff='0000-01-01';
   const businesses=data.rows.Businesses.map(row=>[row[0],row[1]]).sort((a,b)=>a[1].localeCompare(b[1]));
   document.querySelectorAll('select[name=business]').forEach(select=>options(select,businesses,'Select a business'));
-  document.querySelectorAll('select[name=date]').forEach(select=>options(select,data.rows.Meetings.map(row=>row[0]).sort().reverse().map(date=>[date,date]),'Select a meeting'));
   for(const section of ['attendance','commitment']){
     const select=document.querySelector('[data-section='+section+'] select[name=status]');
     options(select,data.choices[section].map(value=>[value,value]),section==='attendance'?'Select an outcome':'');
   }
-  updateAttendanceFields();
+  updateAttendanceMeetings();
   syncCommitmentFields();
   renderCards();
 }
@@ -638,7 +679,7 @@ function bindSaveForm(form, successMessage) {
       if (error.signIn) showSignedOut();
       message(error.message, true);
     } finally {
-      submit.disabled = false;
+      submit.disabled = form === attendanceForm && form.elements.date.disabled;
     }
   });
 }
