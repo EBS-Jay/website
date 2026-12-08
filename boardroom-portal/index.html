@@ -18,6 +18,10 @@
 .member-status { font-size:.78rem; font-weight:700; border-radius:999px; padding:3px 9px; white-space:nowrap; }
 .member-active { background:#dff3e5; color:#174b2a; }
 .member-inactive { background:#fde7e7; color:#8b2525; }
+.add-business { margin:0 0 14px; }
+.add-business summary { width:fit-content; background:var(--accent); color:white; padding:8px 13px; border-radius:7px; }
+.add-business summary:focus-visible { outline:3px solid #448b71; outline-offset:2px; }
+.add-business form { max-width:440px; margin-top:10px; }
 .dashboard-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:8px; }
 .dashboard-filters label { flex:0 1 255px; margin:0; }
 .filter-period { margin:0 0 14px; }
@@ -42,6 +46,10 @@
 <div id="account-bar"><span id="account"></span><button type="button" id="sign-out">Sign out</button></div>
 <nav aria-label="Tracker views"><button type="button" id="show-dashboard" aria-pressed="true">Dashboard</button><button type="button" id="show-log" aria-pressed="false">Update records</button></nav>
 <section id="dashboard" aria-label="Business dashboard">
+<details id="add-business" class="add-business">
+<summary>Add business</summary>
+<form class="card" data-section="business"><label>Business name<input name="name" maxlength="140" required></label><label>First eligible meeting date<input type="date" name="start" required></label><button type="submit">Add business</button></form>
+</details>
 <div class="dashboard-filters">
 <label>Show businesses
 <select id="business-filter"><option value="Active" selected>Active</option><option value="All">All businesses</option><option value="Inactive">Inactive</option></select>
@@ -70,7 +78,6 @@
 </section>
 <section id="log" hidden aria-label="Update records">
 <div class="forms">
-<form class="card" data-section="business"><h2>Add a business</h2><label>Business name<input name="name" maxlength="140" required></label><label>First eligible meeting date<input type="date" name="start" required></label><button type="submit">Add business</button></form>
 <form class="card" data-section="business-status">
 <h2>Update business status</h2>
 <label>Business<select name="business" required></select></label>
@@ -302,7 +309,7 @@ function renderCards(){
   if(!data)return;
   const cards=$('business-cards');
   cards.replaceChildren();
-  if(!data.summary.length){cards.append(element('p','Add your first business in Update records.'));return;}
+  if(!data.summary.length){cards.append(element('p','Use Add business to add your first business.'));return;}
   const filter=$('business-filter').value;
   const infractions=$('infraction-filter').value;
   const types=infractionGroups[infractions]||[infractions];
@@ -377,6 +384,7 @@ function showSignedOut() {
   $('business-cards').replaceChildren();
   $('account').textContent = '';
   forms.forEach(form => form.reset());
+  $('add-business').open = false;
   data = undefined;
   $('sign-in').hidden = false;
   show('dashboard');
@@ -434,7 +442,7 @@ forms.forEach(form => {
       form.reset();
       if (form.dataset.section === 'commitment') form.elements.namedItem('id').value = '';
       render(payload);
-      message('Saved.');
+      message(form.dataset.section === 'business' ? 'Business added.' : 'Saved.');
     } catch (error) {
       if (credential !== proof) return;
       if (error.signIn) showSignedOut();
