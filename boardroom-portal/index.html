@@ -18,7 +18,7 @@
 .member-status { font-size:.78rem; font-weight:700; border-radius:999px; padding:3px 9px; white-space:nowrap; }
 .member-active { background:#dff3e5; color:#174b2a; }
 .member-inactive { background:#fde7e7; color:#8b2525; }
-.dashboard-filters { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+.dashboard-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:8px; }
 .dashboard-filters label { flex:0 1 255px; margin:0; }
 .filter-period { margin:0 0 14px; }
 .history details { margin-top:7px; }
@@ -48,7 +48,7 @@
 </label>
 <label>Infractions and exceptions
 <select id="infraction-filter" aria-describedby="filter-period">
-<option value="">No infraction filter</option>
+<option value="" selected>No infraction filter</option>
 <option value="any">Any infraction or exception</option>
 <option value="missed">Missed commitments</option>
 <option value="unexcusedMiss">Unexcused commitment misses</option>
@@ -58,6 +58,7 @@
 <option value="excusedAbsence">Excused absences</option>
 </select>
 </label>
+<button type="button" id="clear-filters">Clear filters</button>
 </div>
 <p id="filter-period" class="detail filter-period">Infraction filters cover the last 12 months.</p>
 <div id="business-cards" class="tiles"></div>
@@ -134,6 +135,13 @@ statusForm.elements.business.onchange=()=>{
 };
 $('business-filter').onchange=renderCards;
 $('infraction-filter').onchange=renderCards;
+$('clear-filters').onclick=()=>{
+  for(const id of ['business-filter','infraction-filter']){
+    const select=$(id);
+    select.value=Array.from(select.options).find(option=>option.defaultSelected).value;
+  }
+  renderCards();
+};
 
 function options(select,entries,placeholder){const value=select.value;select.replaceChildren();if(placeholder)select.add(new Option(placeholder,''));entries.forEach(entry=>select.add(new Option(entry[1],entry[0])));if(entries.some(entry=>entry[0]===value))select.value=value;}
 function updateAttendanceFields(){
