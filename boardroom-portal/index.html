@@ -18,10 +18,11 @@
 .member-status { font-size:.78rem; font-weight:700; border-radius:999px; padding:3px 9px; white-space:nowrap; }
 .member-active { background:#dff3e5; color:#174b2a; }
 .member-inactive { background:#fde7e7; color:#8b2525; }
-.add-business { margin:0 0 14px; }
-.add-business summary { width:fit-content; background:var(--accent); color:white; padding:8px 13px; border-radius:7px; }
-.add-business summary:focus-visible { outline:3px solid #448b71; outline-offset:2px; }
-.add-business form { max-width:440px; margin-top:10px; }
+.dashboard-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px; margin:0 0 14px; }
+.dashboard-actions details { margin:0; max-width:100%; }
+.dashboard-actions summary { width:fit-content; background:var(--accent); color:white; padding:8px 13px; border-radius:7px; }
+.dashboard-actions summary:focus-visible { outline:3px solid #448b71; outline-offset:2px; }
+.dashboard-actions form { max-width:440px; margin-top:10px; }
 .dashboard-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:8px; }
 .dashboard-filters label { flex:0 1 255px; margin:0; }
 .filter-period { margin:0 0 14px; }
@@ -46,10 +47,16 @@
 <div id="account-bar"><span id="account"></span><button type="button" id="sign-out">Sign out</button></div>
 <nav aria-label="Tracker views"><button type="button" id="show-dashboard" aria-pressed="true">Dashboard</button><button type="button" id="show-log" aria-pressed="false">Update records</button></nav>
 <section id="dashboard" aria-label="Business dashboard">
-<details id="add-business" class="add-business">
+<div class="dashboard-actions">
+<details id="add-business">
 <summary>Add business</summary>
 <form class="card" data-section="business"><label>Business name<input name="name" maxlength="140" required></label><label>First eligible meeting date<input type="date" name="start" required></label><button type="submit">Add business</button></form>
 </details>
+<details id="log-meeting">
+<summary>Log a meeting</summary>
+<form data-section="meeting"><label>Meeting date<input type="date" name="date" required></label><button type="submit">Add meeting</button></form>
+</details>
+</div>
 <div class="dashboard-filters">
 <label>Show businesses
 <select id="business-filter"><option value="Active" selected>Active</option><option value="All">All businesses</option><option value="Inactive">Inactive</option></select>
@@ -85,7 +92,6 @@
 <p class="detail">Changes take effect today. Prior history stays with the business.</p>
 <button type="submit">Save business status</button>
 </form>
-<form class="card" data-section="meeting"><h2>Log a meeting held</h2><label>Meeting date<input type="date" name="date" required></label><button type="submit">Add meeting</button></form>
 <form class="card" data-section="attendance"><h2>Record attendance</h2><label>Business<select name="business" required></select></label><label>Meeting held<select name="date" required></select></label><label>Outcome<select name="status" required></select></label><label>Minutes late<input type="number" name="minutes" min="0" max="1440"></label><label>Notes or EBS decision<input name="notes" maxlength="500"></label><button type="submit">Save attendance</button></form>
 <form class="card" data-section="commitment" id="commitment-form"><h2>Record a commitment</h2><input type="hidden" name="id"><label>Business<select name="business" required></select></label><label>Commitment<input name="title" maxlength="240" required></label><label>Date commitment was made<input type="date" name="made"></label>
 <label>Original deadline<input type="date" name="due" required></label><label>Outcome<select name="status" required></select></label><label id="outcome-date-field" hidden>Date missed or completed<input type="date" name="outcomeDate"></label>
@@ -385,6 +391,7 @@ function showSignedOut() {
   $('account').textContent = '';
   forms.forEach(form => form.reset());
   $('add-business').open = false;
+  $('log-meeting').open = false;
   data = undefined;
   $('sign-in').hidden = false;
   show('dashboard');
