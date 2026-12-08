@@ -14,6 +14,14 @@
 #sign-in { width: min(100%, 540px); margin-top: 28px; padding: 26px; border-top: 4px solid #dbe985; }
 #google-button { margin-top: 16px; min-height: 44px; }
 #account-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; color: var(--muted); }
+.card-title { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.member-status { font-size:.78rem; font-weight:700; border-radius:999px; padding:3px 9px; white-space:nowrap; }
+.member-active { background:#dff3e5; color:#174b2a; }
+.member-inactive { background:#fde7e7; color:#8b2525; }
+.business-filter { width:min(220px,100%); margin-bottom:14px; }
+.history details { margin-top:7px; }
+.commitment-line { margin:10px 0; }
+.commitment-line button { margin:5px 0 0; padding:3px 8px; }
 </style>
 </head>
 <body>
@@ -32,6 +40,9 @@
 <div id="account-bar"><span id="account"></span><button type="button" id="sign-out">Sign out</button></div>
 <nav aria-label="Tracker views"><button type="button" id="show-dashboard" aria-pressed="true">Dashboard</button><button type="button" id="show-log" aria-pressed="false">Update records</button></nav>
 <section id="dashboard" aria-label="Business dashboard">
+<label class="business-filter">Show businesses
+<select id="business-filter"><option value="All">All businesses</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
+</label>
 <div id="business-cards" class="tiles"></div>
 <details class="card rules"><summary>Attendance and commitment rules</summary>
 <p>Businesses are expected to attend 10 of every 12 meetings held. For counted absences, record the first, issue a written warning on the second, and review on the third. Planned absences require 24 hours’ notice. EBS decides whether to excuse an absence.</p>
@@ -42,9 +53,22 @@
 <section id="log" hidden aria-label="Update records">
 <div class="forms">
 <form class="card" data-section="business"><h2>Add a business</h2><label>Business name<input name="name" maxlength="140" required></label><label>First eligible meeting date<input type="date" name="start" required></label><button type="submit">Add business</button></form>
+<form class="card" data-section="business-status">
+<h2>Update business status</h2>
+<label>Business<select name="business" required></select></label>
+<label>Membership status<select name="status" required><option>Active</option><option>Inactive</option></select></label>
+<p class="detail">Changes take effect today. Prior history stays with the business.</p>
+<button type="submit">Save business status</button>
+</form>
 <form class="card" data-section="meeting"><h2>Log a meeting held</h2><label>Meeting date<input type="date" name="date" required></label><button type="submit">Add meeting</button></form>
 <form class="card" data-section="attendance"><h2>Record attendance</h2><label>Business<select name="business" required></select></label><label>Meeting held<select name="date" required></select></label><label>Outcome<select name="status" required></select></label><label>Minutes late<input type="number" name="minutes" min="0" max="1440"></label><label>Notes or EBS decision<input name="notes" maxlength="500"></label><button type="submit">Save attendance</button></form>
-<form class="card" data-section="commitment" id="commitment-form"><h2>Record a commitment</h2><input type="hidden" name="id"><label>Business<select name="business" required></select></label><label>Commitment<input name="title" maxlength="240" required></label><label>Original due meeting date<input type="date" name="due" required></label><label>Outcome<select name="status" required></select></label><label>Approved extension date (optional)<input type="date" name="extension" aria-describedby="extension-help"></label><small id="extension-help" class="detail">Leave this blank unless EBS approved an extension. Enter a date after the original due date.</small><label>Notes or approval details<input name="notes" maxlength="500"></label><button type="submit">Save commitment</button> <button type="button" id="clear-commitment">Clear</button></form>
+<form class="card" data-section="commitment" id="commitment-form"><h2>Record a commitment</h2><input type="hidden" name="id"><label>Business<select name="business" required></select></label><label>Commitment<input name="title" maxlength="240" required></label><label>Date commitment was made<input type="date" name="made"></label>
+<label>Original deadline<input type="date" name="due" required></label><label>Outcome<select name="status" required></select></label><label id="outcome-date-field" hidden>Date missed or completed<input type="date" name="outcomeDate"></label>
+<label id="missed-date-field" hidden>Deadline missed (optional)<input type="date" name="missedDue" aria-describedby="missed-date-help"></label>
+<small id="missed-date-help" class="detail" hidden>Leave blank to use the deadline that was in effect before this update.</small>
+<label>Approved extension date (optional)<input type="date" name="extension" aria-describedby="extension-help"></label>
+<small id="extension-help" class="detail">Use this when EBS approved a later deadline. To show that work is still pending, choose Open.</small>
+<label id="extension-date-field" hidden>Date extension was approved<input type="date" name="extensionDate"></label><label>Notes or approval details<input name="notes" maxlength="500"></label><button type="submit">Save commitment</button> <button type="button" id="clear-commitment">Clear</button></form>
 </div>
 </section>
 </div>
@@ -63,7 +87,36 @@ function message(text,error){$('status').textContent=text;$('status').classList.
 function show(view){for(const name of ['dashboard','log']){$(name).hidden=name!==view;$('show-'+name).setAttribute('aria-pressed',String(name===view));}}
 $('show-dashboard').onclick=()=>show('dashboard');
 $('show-log').onclick=()=>show('log');
-$('clear-commitment').onclick=()=>{const form=$('commitment-form');form.reset();form.elements.namedItem('id').value='';};
+const commitmentForm=$('commitment-form');
+const statusForm=document.querySelector('[data-section="business-status"]');
+function syncCommitmentFields(){
+  const form=commitmentForm.elements;
+  const outcome=form.namedItem('status').value;
+  const isMiss=outcome==='Excused miss'||outcome==='Unexcused miss';
+  const showOutcome=isMiss||outcome==='Completed';
+  const showApproval=Boolean(form.extension.value);
+  $('outcome-date-field').hidden=!showOutcome;
+  $('missed-date-field').hidden=!isMiss;
+  $('missed-date-help').hidden=!isMiss;
+  $('extension-date-field').hidden=!showApproval;
+  form.outcomeDate.disabled=!showOutcome;
+  form.missedDue.disabled=!isMiss;
+  form.extensionDate.disabled=!showApproval;
+  form.made.required=!form.namedItem('id').value;
+}
+commitmentForm.elements.namedItem('status').onchange=syncCommitmentFields;
+commitmentForm.elements.extension.onchange=syncCommitmentFields;
+$('clear-commitment').onclick=()=>{
+  commitmentForm.reset();
+  commitmentForm.elements.namedItem('id').value='';
+  syncCommitmentFields();
+};
+statusForm.elements.business.onchange=()=>{
+  const item=data.summary.find(business=>business.id===statusForm.elements.business.value);
+  if(item)statusForm.elements.status.value=item.status||'Active';
+};
+$('business-filter').onchange=renderCards;
+
 function options(select,entries,placeholder){const value=select.value;select.replaceChildren();if(placeholder)select.add(new Option(placeholder,''));entries.forEach(entry=>select.add(new Option(entry[1],entry[0])));if(entries.some(entry=>entry[0]===value))select.value=value;}
 function updateAttendanceFields(){
   const form=document.querySelector('[data-section=attendance]');
@@ -77,6 +130,7 @@ attendanceForm.elements.business.onchange=updateAttendanceFields;
 attendanceForm.elements.date.onchange=updateAttendanceFields;
 function render(payload){
   data=payload;
+  if(!data.historyCutoff)data.historyCutoff='0000-01-01';
   const businesses=data.rows.Businesses.map(row=>[row[0],row[1]]).sort((a,b)=>a[1].localeCompare(b[1]));
   document.querySelectorAll('select[name=business]').forEach(select=>options(select,businesses,'Select a business'));
   document.querySelectorAll('select[name=date]').forEach(select=>options(select,data.rows.Meetings.map(row=>row[0]).sort().reverse().map(date=>[date,date]),'Select a meeting'));
@@ -85,13 +139,113 @@ function render(payload){
     options(select,data.choices[section].map(value=>[value,value]),section==='attendance'?'Select an outcome':'');
   }
   updateAttendanceFields();
+  statusForm.elements.business.onchange();
+  syncCommitmentFields();
+  renderCards();
+}
+
+function historyGroup(label, rows, makeEntry) {
+  const group=element('details');
+  group.append(element('summary',label+' ('+rows.length+')'));
+  const list=element('ul',undefined,'history');
+  rows.forEach(row=>list.append(makeEntry(row)));
+  group.append(list);
+  return group;
+}
+
+function attendanceHistory(item) {
+  const rows=data.rows.Attendance.filter(row=>row[1]===item.id&&row[2]&&row[2]!=='Present')
+    .sort((a,b)=>b[0].localeCompare(a[0]));
+  const entry=row=>element('li',row[0]+' · '+row[2]+(row[3]?' ('+row[3]+' min)':'')+(row[4]?' · '+row[4]:''));
+  const recent=rows.filter(row=>row[0]>=data.historyCutoff);
+  const older=rows.filter(row=>row[0]<data.historyCutoff);
+  const result=historyGroup('Attendance history',recent,entry);
+  result.querySelector('summary').textContent='Attendance history';
+  if(!recent.length)result.querySelector('ul').append(element('li','No attendance exceptions in the last 12 months.'));
+  if(older.length)result.append(historyGroup('Older attendance exceptions',older,entry));
+  return result;
+}
+
+function displayedEvents(row) {
+  if(row[8]) return JSON.parse(row[8]);
+  const prior=[];
+  if(row[5])prior.push({kind:'extension',date:'',due:row[5]});
+  if(row[4]==='Excused miss'||row[4]==='Unexcused miss')prior.push({kind:'miss',status:row[4],date:'',due:row[5]||row[3]});
+  if(row[4]==='Completed')prior.push({kind:'completed',date:''});
+  return prior;
+}
+
+function commitmentEntry(row) {
+  const entry=element('li',undefined,'commitment-line');
+  const timeline=element('details');
+  timeline.append(element('summary',row[2]+' · '+row[4]+' · due '+(row[5]||row[3])));
+  const events=element('ul',undefined,'history');
+  events.append(element('li',(row[7]||'Date not recorded')+' · Commitment made · original deadline '+row[3]));
+  displayedEvents(row).map((event,index)=>({event,index})).sort((a,b)=>{
+    const left=a.event.date||a.event.due||'';
+    const right=b.event.date||b.event.due||'';
+    return left.localeCompare(right)||a.index-b.index;
+  }).forEach(({event})=>{
+    const descriptions={
+      miss: (event.status||'Missed')+' · deadline '+event.due,
+      extension: 'Extension approved · new deadline '+event.due,
+      completed: 'Completed',
+      reopened: 'Reopened'
+    };
+    if(descriptions[event.kind])events.append(element('li',(event.date||'Date not recorded')+' · '+descriptions[event.kind]));
+  });
+  timeline.append(events);
+  if(row[6])timeline.append(element('p',row[6],'detail'));
+  const edit=element('button','Edit commitment');
+  edit.type='button';
+  edit.onclick=()=>{
+    commitmentForm.reset();
+    ['id','business','title','due','status','extension','notes','made'].forEach((name,index)=>{
+      commitmentForm.elements.namedItem(name).value=row[index]||'';
+    });
+    syncCommitmentFields();
+    show('log');
+    commitmentForm.elements.namedItem('title').focus();
+  };
+  timeline.append(edit);
+  entry.append(timeline);
+  return entry;
+}
+
+function commitmentHistory(item) {
+  const rows=data.rows.Commitments.filter(row=>row[1]===item.id)
+    .sort((a,b)=>(b[5]||b[3]).localeCompare(a[5]||a[3]));
+  const result=element('details');
+  result.append(element('summary','Commitment history'));
+  if(!rows.length){result.append(element('p','No commitments logged.','detail'));return result;}
+  const activityDate=row=>[row[7]||'',row[5]||row[3],...displayedEvents(row).map(event=>event.date||'')].sort().pop();
+  const open=rows.filter(row=>row[4]!=='Completed');
+  const recent=open.filter(row=>activityDate(row)>=data.historyCutoff);
+  const older=open.filter(row=>activityDate(row)<data.historyCutoff);
+  const completed=rows.filter(row=>row[4]==='Completed');
+  const activeList=element('ul',undefined,'history');
+  recent.forEach(row=>activeList.append(commitmentEntry(row)));
+  if(recent.length)result.append(activeList);
+  if(older.length)result.append(historyGroup('Older unresolved commitments',older,commitmentEntry));
+  if(completed.length)result.append(historyGroup('Completed commitments',completed,commitmentEntry));
+  return result;
+}
+
+function renderCards(){
+  if(!data)return;
   const cards=$('business-cards');
   cards.replaceChildren();
   if(!data.summary.length){cards.append(element('p','Add your first business in Update records.'));return;}
+  const filter=$('business-filter').value;
+  const matches=data.summary.filter(item=>filter==='All'||(item.status||'Active')===filter);
+  if(!matches.length){cards.append(element('p','No '+filter.toLowerCase()+' businesses.'));return;}
   const rank=item=>Math.max(item.absences,item.misses);
-  data.summary.slice().sort((a,b)=>rank(b)-rank(a)||a.name.localeCompare(b.name)).forEach(item=>{
+  matches.sort((a,b)=>rank(b)-rank(a)||a.name.localeCompare(b.name)).forEach(item=>{
     const card=element('article',undefined,'card');
-    card.append(element('h2',item.name));
+    const heading=element('div',undefined,'card-title');
+    const status=item.status||'Active';
+    heading.append(element('h2',item.name),element('span',status,'member-status member-'+status.toLowerCase()));
+    card.append(heading);
     const window=item.dates;
     card.append(element('p',window.length?window[0]+' to '+window[window.length-1]+' · '+window.length+' of 12 meetings':'No eligible meetings yet','detail'));
     const metrics=element('div',undefined,'metrics');
@@ -103,28 +257,8 @@ function render(payload){
     if(item.commitmentAction)card.append(element('p','Commitments · '+item.commitmentAction,'action attention'));
     if(window.length===12&&item.attended+item.missing+item.pending<10)card.append(element('p','Below the 10-of-12 attendance target','action attention'));
     if(item.pending||item.missing)card.append(element('p',item.pending+' awaiting EBS decision · '+item.missing+' unlogged attendance records','detail'));
-    const attendance=element('details');attendance.append(element('summary','Attendance history'));
-    const log=element('ul',undefined,'history');
-    window.slice().reverse().forEach(date=>{
-      const row=data.rows.Attendance.find(record=>record[0]===date&&record[1]===item.id);
-      log.append(element('li',date+' · '+(row?row[2]+(row[3]?' ('+row[3]+' min)':'')+(row[4]?' · '+row[4]:''):'Unlogged')));
-    });
-    if(!window.length)log.append(element('li','No meetings logged.'));
-    attendance.append(log);card.append(attendance);
-    const details=element('details');details.append(element('summary','Commitment history'));
-    const history=element('ul',undefined,'history');
-    const commitments=data.rows.Commitments.filter(row=>row[1]===item.id).sort((a,b)=>(b[5]||b[3]).localeCompare(a[5]||a[3]));
-    commitments.forEach(row=>{
-      const entry=element('li',row[2]+' · '+row[4]+' · due '+(row[5]||row[3])+(row[6]?' · '+row[6]:''));
-      const edit=element('button','Edit');edit.type='button';
-      edit.onclick=()=>{
-        const form=$('commitment-form');['id','business','title','due','status','extension','notes'].forEach((name,index)=>{form.elements.namedItem(name).value=row[index];});
-        show('log');form.elements.namedItem('title').focus();
-      };
-      entry.append(edit);history.append(entry);
-    });
-    if(!commitments.length)history.append(element('li','No commitments logged.'));
-    details.append(history);card.append(details);cards.append(card);
+    card.append(attendanceHistory(item),commitmentHistory(item));
+    cards.append(card);
   });
 }
 async function requestBoardroom(action, proof, changes = {}) {
