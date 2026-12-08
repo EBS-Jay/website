@@ -104,6 +104,8 @@ button.member-status:hover { border-color:currentColor; }
 .metric-attention strong { color:#8a460c; }
 .attention { color:#863e11; }
 .detail { margin-top:7px; color:var(--muted); }
+.business-start { font-size:.87rem; }
+.business-start time { font-weight:650; color:var(--ink); }
 .action { margin-top:8px; font-weight:650; }
 label { display:grid; gap:5px; margin:10px 0; font-size:.87rem; font-weight:630; }
 input,select { width:100%; font:inherit; font-weight:500; border:1px solid #b6c6d8; padding:8px 10px; border-radius:8px; background:#fff; color:var(--ink); }
@@ -448,6 +450,20 @@ function businessStatusEditor(item) {
   return {badge,editor};
 }
 
+function businessStartLine(date) {
+  const line=element('p','Boardroom start · ','detail business-start');
+  const start=date ? new Date(date+'T00:00:00Z') : null;
+  if(!start || Number.isNaN(start.getTime())){
+    line.append('Date unavailable');
+    return line;
+  }
+  const format=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  const time=element('time',format.format(start));
+  time.dateTime=date;
+  line.append(time);
+  return line;
+}
+
 function renderCards(){
   if(!data)return;
   const cards=$('business-cards');
@@ -474,6 +490,7 @@ function renderCards(){
     cards.append(element('p','No '+businesses+(infractions?' match this infraction filter.':'.')));
     return;
   }
+  const startDates=new Map(data.rows.Businesses.map(([id,,start])=>[id,start]));
   const rank=({item,events})=>infractions?events.length:Math.max(item.absences,item.misses);
   matches.sort((a,b)=>rank(b)-rank(a)||a.item.name.localeCompare(b.item.name)).forEach(({item,events})=>{
     const card=element('article',undefined,'card');
@@ -488,6 +505,7 @@ function renderCards(){
       const status=item.status||'Active';
       heading.append(element('span',status,'member-status member-'+status.toLowerCase()));
     }
+    card.append(businessStartLine(startDates.get(item.id)));
     if(infractions){
       const breakdown=types.map(type=>{
         const count=events.filter(event=>event.includes(type)).length;
