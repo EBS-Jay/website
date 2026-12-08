@@ -18,7 +18,9 @@
 .member-status { font-size:.78rem; font-weight:700; border-radius:999px; padding:3px 9px; white-space:nowrap; }
 .member-active { background:#dff3e5; color:#174b2a; }
 .member-inactive { background:#fde7e7; color:#8b2525; }
-.business-filter { width:min(220px,100%); margin-bottom:14px; }
+.dashboard-filters { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+.dashboard-filters label { flex:0 1 255px; margin:0; }
+.filter-period { margin:0 0 14px; }
 .history details { margin-top:7px; }
 .commitment-line { margin:10px 0; }
 .commitment-line button { margin:5px 0 0; padding:3px 8px; }
@@ -40,9 +42,24 @@
 <div id="account-bar"><span id="account"></span><button type="button" id="sign-out">Sign out</button></div>
 <nav aria-label="Tracker views"><button type="button" id="show-dashboard" aria-pressed="true">Dashboard</button><button type="button" id="show-log" aria-pressed="false">Update records</button></nav>
 <section id="dashboard" aria-label="Business dashboard">
-<label class="business-filter">Show businesses
+<div class="dashboard-filters">
+<label>Show businesses
 <select id="business-filter"><option value="Active" selected>Active</option><option value="All">All businesses</option><option value="Inactive">Inactive</option></select>
 </label>
+<label>Infractions and exceptions
+<select id="infraction-filter" aria-describedby="filter-period">
+<option value="">No infraction filter</option>
+<option value="any">Any infraction or exception</option>
+<option value="missed">Missed commitments</option>
+<option value="unexcusedMiss">Unexcused commitment misses</option>
+<option value="excusedMiss">Excused commitment misses</option>
+<option value="late">Tardy arrivals</option>
+<option value="unexcusedAbsence">Unexcused absences</option>
+<option value="excusedAbsence">Excused absences</option>
+</select>
+</label>
+</div>
+<p id="filter-period" class="detail filter-period">Infraction filters cover the last 12 months.</p>
 <div id="business-cards" class="tiles"></div>
 <details class="card rules"><summary>Attendance and commitment rules</summary>
 <p>Businesses are expected to attend 10 of every 12 meetings held. For counted absences, record the first, issue a written warning on the second, and review on the third. Planned absences require 24 hours’ notice. EBS decides whether to excuse an absence.</p>
@@ -116,6 +133,7 @@ statusForm.elements.business.onchange=()=>{
   if(item)statusForm.elements.status.value=item.status||'Active';
 };
 $('business-filter').onchange=renderCards;
+$('infraction-filter').onchange=renderCards;
 
 function options(select,entries,placeholder){const value=select.value;select.replaceChildren();if(placeholder)select.add(new Option(placeholder,''));entries.forEach(entry=>select.add(new Option(entry[1],entry[0])));if(entries.some(entry=>entry[0]===value))select.value=value;}
 function updateAttendanceFields(){
@@ -231,21 +249,82 @@ function commitmentHistory(item) {
   return result;
 }
 
+const infractionLabels = {
+  unexcusedMiss: ['unexcused commitment miss', 'unexcused commitment misses'],
+  excusedMiss: ['excused commitment miss', 'excused commitment misses'],
+  late: ['tardy arrival', 'tardy arrivals'],
+  unexcusedAbsence: ['unexcused absence', 'unexcused absences'],
+  excusedAbsence: ['excused absence', 'excused absences']
+};
+const infractionGroups = {
+  any: Object.keys(infractionLabels),
+  missed: ['unexcusedMiss', 'excusedMiss']
+};
+
+function recentInfractions() {
+  const byBusiness = new Map();
+  const record = (id, types) => {
+    if (!byBusiness.has(id)) byBusiness.set(id, []);
+    byBusiness.get(id).push(types);
+  };
+  for (const [date, id, outcome, minutes] of data.rows.Attendance) {
+    if (date < data.historyCutoff || !outcome || outcome === 'Present') continue;
+    const types = [];
+    if (outcome === 'Late' || outcome === 'Excused late' || Number(minutes) > 0) types.push('late');
+    if (outcome === 'Absent') types.push('unexcusedAbsence');
+    if (outcome === 'Excused absence') types.push('excusedAbsence');
+    if (types.length) record(id, types);
+  }
+  for (const row of data.rows.Commitments) {
+    const missesByDeadline = new Map();
+    for (const event of displayedEvents(row)) {
+      if (event.kind === 'miss') missesByDeadline.set(event.due, event);
+    }
+    for (const event of missesByDeadline.values()) {
+      const date = event.date || event.due;
+      if (!date || date < data.historyCutoff) continue;
+      if (event.status === 'Unexcused miss') record(row[1], ['unexcusedMiss']);
+      if (event.status === 'Excused miss') record(row[1], ['excusedMiss']);
+    }
+  }
+  return byBusiness;
+}
+
 function renderCards(){
   if(!data)return;
   const cards=$('business-cards');
   cards.replaceChildren();
   if(!data.summary.length){cards.append(element('p','Add your first business in Update records.'));return;}
   const filter=$('business-filter').value;
-  const matches=data.summary.filter(item=>filter==='All'||(item.status||'Active')===filter);
-  if(!matches.length){cards.append(element('p','No '+filter.toLowerCase()+' businesses.'));return;}
-  const rank=item=>Math.max(item.absences,item.misses);
-  matches.sort((a,b)=>rank(b)-rank(a)||a.name.localeCompare(b.name)).forEach(item=>{
+  const infractions=$('infraction-filter').value;
+  const types=infractionGroups[infractions]||[infractions];
+  const log=infractions?recentInfractions():new Map();
+  const matches=data.summary
+    .filter(item=>filter==='All'||(item.status||'Active')===filter)
+    .map(item=>({
+      item,
+      events:(log.get(item.id)||[]).filter(event=>types.some(type=>event.includes(type)))
+    }))
+    .filter(({events})=>!infractions||events.length);
+  if(!matches.length){
+    const businesses=filter==='All'?'businesses':filter.toLowerCase()+' businesses';
+    cards.append(element('p','No '+businesses+(infractions?' match this infraction filter.':'.')));
+    return;
+  }
+  const rank=({item,events})=>infractions?events.length:Math.max(item.absences,item.misses);
+  matches.sort((a,b)=>rank(b)-rank(a)||a.item.name.localeCompare(b.item.name)).forEach(({item,events})=>{
     const card=element('article',undefined,'card');
     const heading=element('div',undefined,'card-title');
     const status=item.status||'Active';
     heading.append(element('h2',item.name),element('span',status,'member-status member-'+status.toLowerCase()));
     card.append(heading);
+    if(infractions){
+      const breakdown=types.map(type=>{
+        const count=events.filter(event=>event.includes(type)).length;
+        return count?count+' '+infractionLabels[type][count===1?0:1]:'';
+      }).filter(Boolean);
+      card.append(element('p',breakdown.join(' · '),'action'));
+    }
     const window=item.dates;
     card.append(element('p',window.length?window[0]+' to '+window[window.length-1]+' · '+window.length+' of 12 meetings':'No eligible meetings yet','detail'));
     const metrics=element('div',undefined,'metrics');
